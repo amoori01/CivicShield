@@ -83,3 +83,9 @@ CREATE TABLE IF NOT EXISTS notifications (
 
 INSERT IGNORE INTO incident_types (name) VALUES
 ('Theft'), ('Robbery'), ('Assault'), ('Vandalism'), ('Burglary'), ('Fraud'), ('Suspicious Activity'), ('Other');
+
+-- Fictional demo accounts. Change these passwords before any non-local deployment.
+INSERT IGNORE INTO users (full_name, email, password_hash, role) VALUES
+('CivicShield Administrator', 'admin@example.com', '$2y$10$zaAnoSZhD.KMd7mF4YdZ7OeoteN5N/uoKlKH/b37/HoaYiNOhkCo2', 'ADMIN'),
+('Demo Police Officer', 'officer@example.com', '$2y$10$zaAnoSZhD.KMd7mF4YdZ7OeoteN5N/uoKlKH/b37/HoaYiNOhkCo2', 'OFFICER'),
+('Demo Citizen', 'citizen@example.com', '$2y$10$zaAnoSZhD.KMd7mF4YdZ7OeoteN5N/uoKlKH/b37/HoaYiNOhkCo2', 'CITIZEN');

@@ -9,3 +9,12 @@ function requireCsrfToken(): void
         sendJson(['success' => false, 'errors' => ['Invalid security token.']], 403);
     }
 }
+
+function csrfToken(): string
+{
+    startAppSession();
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+}

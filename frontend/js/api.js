@@ -9,7 +9,13 @@ export async function apiRequest(url, { method = 'GET', data, csrfToken, headers
   const response = await fetch(url, options);
   const payload = await response.json().catch(() => ({}));
   if (!response.ok || payload.success === false) {
-    throw new Error(payload.errors?.[0] || payload.message || `Request failed (${response.status})`);
+    const safeMessages = {
+      401: 'Please sign in to continue.',
+      403: 'You do not have access to this page.',
+      404: 'We could not find that record.',
+      501: 'This service is temporarily unavailable. Please try again later.',
+    };
+    throw new Error(safeMessages[response.status] || payload.errors?.[0] || payload.message || 'We could not complete that request. Please try again.');
   }
   return payload.data ?? payload;
 }

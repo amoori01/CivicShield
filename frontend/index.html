@@ -3,21 +3,65 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="CivicShield academic prototype for incident reporting and case tracking.">
-  <title>CivicShield</title>
+  <meta name="description" content="Report an incident and follow its progress with CivicShield, Addis Ababa's community case tracking service.">
+  <title>CivicShield · Community safety, with clarity</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
-  <header class="site-header"><a class="brand" href="/">CivicShield</a><nav aria-label="Main navigation"><a href="/login.html">Log in</a><a href="/register.html">Register</a></nav></header>
-  <main class="container">
-    <section class="hero">
-      <p class="eyebrow">Community safety prototype</p>
-      <h1>Report an incident. Track its progress.</h1>
-      <p>CivicShield is an academic prototype using fictional records. It is not an official police reporting channel.</p>
-      <p class="notice" role="note">If you are in immediate danger, contact official emergency services.</p>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="CivicShield home">
+      <img class="brand-mark" src="/assets/civicshield-mark.svg" alt="">
+      <span>CivicShield<span class="brand-caption">Addis Ababa Police Commission</span></span>
+    </a>
+    <nav class="nav-links" aria-label="Main navigation">
+      <a href="/report-crime.html">Report an incident</a>
+      <a href="/my-reports.html">Track a case</a>
+      <a href="/report-assistant.html">Reporting assistant</a>
+    </nav>
+    <div class="header-actions">
+      <a class="button button-secondary" href="/login.html">Sign in</a>
       <a class="button" href="/register.html">Create an account</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="container hero" aria-labelledby="hero-title">
+      <div>
+        <h1 id="hero-title">A clear way to report and follow up.</h1>
+        <p class="hero-copy">Share what happened, receive a case reference, and follow updates from the Addis Ababa Police Commission in one place.</p>
+        <div class="hero-actions">
+          <a class="button" href="/report-crime.html">Report an incident</a>
+          <a class="button button-secondary" href="/my-reports.html">Track a case</a>
+        </div>
+        <a class="text-button" href="/report-assistant.html">Need help describing what happened? Try the reporting assistant <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="card hero-visual-card">
+          <div class="visual-topline"><strong style="color:var(--primary)">Case progress</strong><span class="mono-pill">Case tracking</span></div>
+          <div class="visual-line mid"></div><div class="visual-line short"></div>
+          <div class="visual-timeline"><div class="timeline-track"><span class="timeline-dot"></span></div><div class="visual-note"><strong>Report received</strong><span>Your report is in the review queue</span></div></div>
+          <div class="visual-timeline"><div class="timeline-track"><span class="timeline-dot"></span></div><div class="visual-note"><strong>Updates in one place</strong><span>Check your case whenever you need to</span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="feature-band" aria-label="How CivicShield helps">
+      <div class="container grid grid-three">
+        <article class="feature-item"><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3.75h8l4 4V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.75a1 1 0 0 1 1-1Z"/><path d="M14 4v4h4M8 13h8M8 17h6"/></svg></span><div><h2>Report with confidence</h2><p>Share the details that matter through a guided, easy-to-follow form.</p></div></article>
+        <article class="feature-item"><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5.5h16v13H4z"/><path d="M8 9h8M8 12h5M8 15h6"/><circle cx="18" cy="17" r="3" fill="white"/><path d="m16.8 17 1 1 1.6-2"/></svg></span><div><h2>Follow every update</h2><p>Use your case reference to see the latest status and report history.</p></div></article>
+        <article class="feature-item"><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3.5 20 7v5.5c0 4.5-3.3 7.4-8 9-4.7-1.6-8-4.5-8-9V7l8-3.5Z"/><path d="M9 12h6M12 9v6"/></svg></span><div><h2>Get help with your report</h2><p>Answer a few prompts to prepare a draft you can review before sending.</p></div></article>
+      </div>
+    </section>
+
+    <section class="container home-emergency" aria-label="Emergency support">
+      <div class="emergency-banner">
+        <div class="emergency-copy"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 9v4m0 4h.01"/><path d="M10.3 3.9 2.6 17.2A2 2 0 0 0 4.3 20h15.4a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg><div><strong>In immediate danger?</strong><p>Call the Addis Ababa Police Commission emergency line.</p></div></div>
+        <a class="emergency-number" href="tel:991" aria-label="Call police emergency line 991">Call 991</a>
+      </div>
     </section>
   </main>
-  <footer class="site-footer">CivicShield · Academic prototype · Fictional data only</footer>
+  <footer class="site-footer"><div class="container footer-inner"><p>CivicShield · Addis Ababa community safety</p><p>For emergencies, call <a href="tel:991">991</a>.</p></div></footer>
 </body>
 </html>

@@ -1,0 +1,20 @@
+name: Package demo source
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create source archive
+        run: zip -r civicshield-${GITHUB_REF_NAME}.zip README.md .env.example backend database docker docker-compose.yml frontend docs -x '*/.DS_Store'
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" civicshield-${GITHUB_REF_NAME}.zip --generate-notes

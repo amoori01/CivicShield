@@ -1,4 +1,4 @@
-name: CI
+name: CivicShield CI
 
 on:
   push:
@@ -6,22 +6,38 @@ on:
   pull_request:
     branches: [main, develop]
 
+permissions:
+  contents: read
+
 jobs:
-  syntax-and-build:
+  checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.2'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
       - name: Check PHP syntax
         run: find backend -name '*.php' -print0 | xargs -0 -r -n1 php -l
       - name: Check JavaScript syntax
-        run: find frontend/js -name '*.js' -print0 | xargs -0 -r -n1 node --check
-      - name: Reject committed secrets
-        run: test ! -e .env && test ! -e backend/config/config.php
-      - name: Build containers
-        run: docker compose build
+        run: find frontend/js -name '*.js' -print0 | xargs -0 -r -n1 sh -c 'node --input-type=module --check < "$0"'
+      - name: Ensure local secrets are not tracked
+        run: |
+          if git ls-files | grep -E '(^|/)(\.env|config\.php)$' | grep -vE '(^|/)\.env\.example$'; then
+            echo 'A local environment or configuration secret file is tracked.'
+            exit 1
+          fi
+          if git grep -nE -e '-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|AKIA[0-9A-Z]{16}' -- ':!docs/**'; then
+            echo 'A private key or AWS access key pattern was found.'
+            exit 1
+          fi
+      - name: Build application image
+        run: docker compose build web
+      - name: Start services and smoke check
+        run: |
+          docker compose up -d
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://localhost:8080/login.html >/dev/null; then break; fi
+            sleep 2
+          done
+          curl --fail --silent http://localhost:8080/login.html >/dev/null
+      - name: Stop services
+        if: always()
+        run: docker compose down -v

@@ -1,19 +1,60 @@
 # CivicShield
 
-Academic crime reporting and case tracking prototype. Use fictional data only; this is not an official reporting or emergency service.
+CivicShield is an academic prototype for community crime reporting and case tracking. It uses fictional demo data and is not an official reporting or emergency service.
 
-## Project layout
+## Start locally with Docker
 
-- `frontend/` browser pages, styles, and JavaScript modules
-- `backend/` PHP API, middleware, configuration, and services
-- `database/` MySQL schema and fictional seed data
-- `docs/` project documentation
-- `docker/` PHP container build
+Requirements: Docker Desktop (or Docker Engine) with the Compose plugin.
 
-## Local setup
+1. Copy `.env.example` to `.env`. The included values are for local development; use private credentials for any shared deployment.
+2. Start the application with `docker compose up -d --build`.
+3. Open the application at <http://localhost:8080>. phpMyAdmin is available at <http://localhost:8081>.
+4. Sign in using one of these fictional accounts. The demo password for each account is `CivicShield!2026`.
 
-1. Copy `.env.example` to `.env` and set local database credentials.
-2. Run `docker compose up -d --build`.
-3. Open <http://localhost:8080> (phpMyAdmin: <http://localhost:8081>).
+| Role | Email |
+| --- | --- |
+| Administrator | `admin@example.com` |
+| Police officer | `officer@example.com` |
+| Citizen | `citizen@example.com` |
 
-AI runs in mock mode by default. The application scaffold is incomplete; features will be added incrementally.
+MySQL loads `database/crime_reporting.sql` on the first start of an empty database volume. To reload the schema and demo data, run `docker compose down -v` and then `docker compose up -d --build`. **This removes the local database volume and its contents.**
+
+Useful commands:
+
+- `docker compose logs -f web` — view PHP/Apache logs
+- `docker compose logs -f db` — view MySQL startup logs
+- `docker compose down` — stop containers while keeping database data
+
+## Application structure
+
+- `frontend/` — browser pages, styles, and JavaScript modules
+- `backend/api/` — JSON endpoints
+- `backend/middleware/` — session, role, and CSRF checks
+- `backend/config/` — environment-backed database and AI settings; keep `config.php` private
+- `backend/services/` — shared application services
+- `database/crime_reporting.sql` — schema and fictional seed records
+- `docker/` — PHP/Apache image and virtual host
+- `.github/workflows/` — CI checks and tagged source releases
+- `docs/` — requirements, architecture, data design, and team workflow
+
+PHP requires 8.2 in Docker with PDO MySQL, cURL, and mbstring. AI mode defaults to `mock`; the local environment does not need an AI key.
+
+## Authentication and account access
+
+Citizens can register from the public registration page. The server assigns the citizen role; registration cannot create staff accounts. Administrators manage officer accounts from the Accounts area. Every protected page and API checks the current account and role, and inactive accounts are signed out on their next request. State-changing API requests require a session-bound CSRF token.
+
+Use the application pages to sign in and exercise each role. Staff pages and endpoints require the appropriate role. Passwords are stored using PHP's password hashing functions; session cookies are HttpOnly, SameSite=Lax, and Secure when HTTPS is enabled.
+
+## CI and release
+
+GitHub Actions checks PHP and JavaScript syntax, checks tracked files for common secret files and key patterns, builds the web image, and starts the Docker services for an HTTP smoke check. CI uses mock AI mode and makes no paid API calls. The workflow runs for pushes and pull requests targeting `main` or `develop`.
+
+When the team lead is ready to package a demo, push a version tag such as `v1.0.0`. The release workflow attaches a ZIP of the source and SQL schema to a GitHub release. Configure branch protection for `main` and `develop` in repository settings and require the CI check plus a teammate's pull request approval.
+
+## Team workflow
+
+Create one `feature/<short-name>` branch from `develop` for each task. Use commits such as `feat(auth): add citizen login`, open a pull request into `develop`, describe the requirements covered and how reviewers can verify the change, and wait for a teammate's approval and green CI before merging. Announce schema or shared API changes to the team before merge, as described in the development guidelines.
+
+## Project references
+
+See `docs/02 Software Requirements Specification (SRS) - Crime Reporting & Case Tracking.md` for requirements and `docs/04 Development & Team Guidelines - Crime Reporting & Case Tracking.md` for ownership and contribution rules.

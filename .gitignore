@@ -1,7 +1,6 @@
 # Local secrets and configuration
 .env
 .env.*
-!.env.example
 backend/config/config.php
 .env.example
 

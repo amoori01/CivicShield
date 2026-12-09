@@ -55,31 +55,82 @@ We use a simple version of Git Flow.
 
 ## 3. Commit Conventions
 
-Format: `type(scope): short message in present tense`
+We follow the **Conventional Commits** specification. Every commit must identify the layer it changes in the first part of its scope so reviewers can tell whether the work is frontend, backend, or a full-stack change.
+
+### Structure
+
+```text
+<type>(<layer>/<scope>): <subject>
+
+[optional body]
+
+[optional footer]
+```
+
+The scope starts with a layer prefix:
+
+| Layer | Use for |
+| --- | --- |
+| `be` | Changes under `backend/` or backend behavior in `database/` |
+| `fe` | Changes under `frontend/` |
+| `be+fe` | One cohesive feature that changes both backend and frontend, or project-wide guidance/build configuration that applies to both layers |
+
+The full scope is `<layer>/<feature>`, for example `be/auth`, `fe/auth`, or `be+fe/auth`. When one task includes frontend and backend work, keep that work together in the feature branch and use the `be+fe/` scope on commits that change both layers. If the changes can be reviewed independently, split them into separate commits with `be/` and `fe/` scopes.
 
 | Type | Use for |
 | --- | --- |
-| feat | New feature |
-| fix | Bug fix |
-| docs | Documentation |
-| style | Formatting or CSS only, no logic change |
-| refactor | Code cleanup without behavior change |
-| test | Adding or changing tests |
-| chore | Setup, config, dependencies |
+| `feat` | New feature |
+| `fix` | Bug fix |
+| `refactor` | Code refactoring |
+| `perf` | Performance improvement |
+| `test` | Adding or updating tests |
+| `docs` | Documentation changes |
+| `style` | Code style or formatting only, with no logic change |
+| `chore` | Maintenance and dependency updates |
+| `ci` | CI/CD changes |
+| `build` | Build system changes |
 
-**Examples**
+### Examples
 
-- `feat(reports): add report submission endpoint`
-- `fix(auth): regenerate session id on login`
-- `style(dashboard): make table scroll on mobile`
-- `docs(readme): add XAMPP setup steps`
+```bash
+# Backend feature
+git commit -m "feat(be/auth): add citizen login endpoint"
 
-**Rules:** commit small and often; one logical change per commit; the message must say what changed; never commit broken code to a shared branch; never commit passwords or API keys.
+# Frontend feature
+git commit -m "feat(fe/dashboard): add case summary widget"
+
+# Full-stack feature
+git commit -m "feat(be+fe/auth): add role-based account access"
+
+# Backend fix with a body and task reference
+git commit -m "fix(be/registration): reject duplicate email addresses
+
+Check the unique email constraint when creating a citizen account.
+
+Refs: FR-02"
+
+# Project-wide documentation
+git commit -m "docs(be+fe/team-guidelines): define layer-aware commit scopes"
+
+# CI and container setup
+git commit -m "ci(be+fe/docker): add build and startup checks"
+```
+
+For a breaking API change, add `!` after the type and explain the impact in a `BREAKING CHANGE:` footer.
+
+### Rules
+
+1. Use imperative mood: `add feature`, not `added feature`.
+2. Always include a layer prefix in the scope: `be/`, `fe/`, or `be+fe/`.
+3. Keep the subject under 72 characters, with no period at the end.
+4. Separate the subject from the body with a blank line.
+5. Reference the relevant requirement or YouTrack card in the footer when one exists.
+6. Keep commits small and focused on one logical change. Never commit broken code, passwords, or API keys.
 
 ## 4. Pull Request Guidelines
 
 1. Open a pull request from your feature branch into `develop`.
-2. Title follows the commit format, for example `feat(dashboard): live search and filters`.
+2. Title follows the commit format, for example `feat(be+fe/dashboard): add live case filters`.
 3. Description must include: what you did, which requirement IDs it covers (for example FR-14), how to test it, and screenshots for UI changes.
 4. Before opening the PR, check the self-review list below.
 5. At least **one teammate** reviews and approves. The author does not merge their own PR without approval.

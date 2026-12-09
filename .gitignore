@@ -1,6 +1,28 @@
+# Local secrets and configuration
 .env
+.env.*
+!.env.example
 backend/config/config.php
-/vendor/
-/node_modules/
+
+# Dependencies
+vendor/
+node_modules/
+
+# Local uploads and temporary output
+uploads/
+tmp/
+*.tmp
 *.log
+
+# Test and build artifacts
+coverage/
+.phpunit.cache/
+
+# Editor and operating-system files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
 .DS_Store
+Thumbs.db

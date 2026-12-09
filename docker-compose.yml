@@ -1,0 +1,45 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    ports:
+      - "8080:80"
+    volumes:
+      - ./frontend:/var/www/html
+      - ./backend:/var/www/backend
+    environment:
+      DB_HOST: db
+      DB_NAME: ${MYSQL_DATABASE:-crime_reporting}
+      DB_USER: ${MYSQL_USER:-civicshield}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-change-me-local}
+      AI_MODE: ${AI_MODE:-mock}
+      AI_API_KEY: ${AI_API_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-crime_reporting}
+      MYSQL_USER: ${MYSQL_USER:-civicshield}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-change-me-local}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change-me-root}
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./database/crime_reporting.sql:/docker-entrypoint-initdb.d/001-crime_reporting.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  phpmyadmin:
+    image: phpmyadmin:latest
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: db
+    depends_on:
+      - db
+volumes:
+  db_data:

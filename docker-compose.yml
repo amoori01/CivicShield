@@ -5,9 +5,6 @@ services:
       dockerfile: docker/Dockerfile
     ports:
       - "8080:80"
-    volumes:
-      - ./frontend:/var/www/html
-      - ./backend:/var/www/backend
     environment:
       DB_HOST: db
       DB_NAME: ${MYSQL_DATABASE:-crime_reporting}
@@ -20,7 +17,9 @@ services:
       db:
         condition: service_healthy
   db:
-    image: mysql:8.0
+    build:
+      context: .
+      dockerfile: docker/mysql.Dockerfile
     environment:
       MYSQL_DATABASE: ${MYSQL_DATABASE:-crime_reporting}
       MYSQL_USER: ${MYSQL_USER:-civicshield}
@@ -28,7 +27,6 @@ services:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change-me-root}
     volumes:
       - db_data:/var/lib/mysql
-      - ./database/crime_reporting.sql:/docker-entrypoint-initdb.d/001-crime_reporting.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
       interval: 5s

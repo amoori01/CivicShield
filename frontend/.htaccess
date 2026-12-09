@@ -1,0 +1,2 @@
+RewriteEngine On
+RewriteRule ^(report-crime|my-reports|report-assistant|case-details|officer-dashboard|admin-dashboard)\.html$ /page.php?path=$1.html [END,QSA]

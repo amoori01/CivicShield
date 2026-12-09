@@ -190,8 +190,54 @@ async function loadUsers() {
       row.className = 'management-row';
       const identity = document.createElement('div');
       identity.append(makeText('strong', user.full_name), makeText('span', `${user.email} · ${user.role}`));
+      const edit = makeText('button', 'Edit', 'text-button');
+      edit.type = 'button';
+      edit.hidden = user.role === 'ADMIN';
+      edit.addEventListener('click', () => {
+        if (row.nextElementSibling?.matches('.account-edit-form')) return;
+        const form = document.createElement('form');
+        form.className = 'inline-manager-form account-edit-form';
+        const nameLabel = makeText('label', 'Full name');
+        const nameInput = document.createElement('input');
+        nameInput.name = 'full_name';
+        nameInput.maxLength = 100;
+        nameInput.required = true;
+        nameInput.value = user.full_name;
+        nameLabel.append(nameInput);
+        const emailLabel = makeText('label', 'Email address');
+        const emailInput = document.createElement('input');
+        emailInput.name = 'email';
+        emailInput.type = 'email';
+        emailInput.maxLength = 150;
+        emailInput.required = true;
+        emailInput.value = user.email;
+        emailLabel.append(emailInput);
+        const save = makeText('button', 'Save changes', 'button button-small');
+        save.type = 'submit';
+        const cancel = makeText('button', 'Cancel', 'button button-secondary button-small');
+        cancel.type = 'button';
+        cancel.addEventListener('click', () => form.remove());
+        const status = makeText('p', '');
+        status.setAttribute('role', 'status');
+        form.append(nameLabel, emailLabel, save, cancel, status);
+        form.addEventListener('submit', async (event) => {
+          event.preventDefault();
+          try {
+            await apiRequest(`/api/users.php?id=${encodeURIComponent(user.id)}`, {
+              method: 'PUT',
+              data: { full_name: nameInput.value.trim(), email: emailInput.value.trim() },
+            });
+            await loadUsers();
+          } catch (error) {
+            showMessage(status, error.message || 'We could not update this account.');
+          }
+        });
+        row.after(form);
+        nameInput.focus();
+      });
       const toggle = makeText('button', user.is_active ? 'Deactivate' : 'Reactivate', 'text-button');
       toggle.type = 'button';
+      toggle.hidden = user.role === 'ADMIN';
       toggle.addEventListener('click', async () => {
         toggle.disabled = true;
         try {
@@ -202,7 +248,21 @@ async function loadUsers() {
           toggle.disabled = false;
         }
       });
-      row.append(identity, toggle);
+      const remove = makeText('button', 'Delete', 'text-button danger-action');
+      remove.type = 'button';
+      remove.hidden = user.role === 'ADMIN';
+      remove.addEventListener('click', async () => {
+        if (!window.confirm(`Delete the account for ${user.full_name}?`)) return;
+        remove.disabled = true;
+        try {
+          await apiRequest(`/api/users.php?id=${encodeURIComponent(user.id)}`, { method: 'DELETE' });
+          await loadUsers();
+        } catch (error) {
+          showMessage(message, error.message || 'We could not delete this account.');
+          remove.disabled = false;
+        }
+      });
+      row.append(identity, edit, toggle, remove);
       return row;
     }));
   } catch {

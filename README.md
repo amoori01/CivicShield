@@ -17,7 +17,7 @@ Requirements: Docker Desktop (or Docker Engine) with the Compose plugin.
 | Police officer | `officer@example.com` |
 | Citizen | `citizen@example.com` |
 
-MySQL loads `database/crime_reporting.sql` on the first start of an empty database volume. To reload the schema and demo data, run `docker compose down -v` and then `docker compose up -d --build`. **This removes the local database volume and its contents.**
+The web and database images include the application files and initial SQL schema, so Docker can read them without host bind mounts. MySQL loads the schema when it first initializes an empty database volume. To include later SQL changes in an existing database, apply a migration or reset the local database with `docker compose down -v` and then `docker compose up -d --build`. **Resetting removes the local database volume and its contents.** Rebuild the images after changing frontend, backend, Docker, or SQL files with `docker compose up -d --build`.
 
 Useful commands:
 

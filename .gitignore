@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 backend/config/config.php
+.env.example
 
 # Dependencies
 vendor/

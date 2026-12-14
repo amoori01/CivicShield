@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../middleware/auth.php';
 require_once __DIR__ . '/../middleware/csrf.php';
+require_once __DIR__ . '/../services/validator.php';
 
 requireRole(['ADMIN']);
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -36,12 +37,13 @@ if ($method === 'GET') {
 
 $data = requestData();
 if ($method === 'POST') {
-    $name = trim((string) ($data['full_name'] ?? ''));
-    $email = strtolower(trim((string) ($data['email'] ?? '')));
-    $password = (string) ($data['password'] ?? '');
-    if ($name === '' || mb_strlen($name) > 100 || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 150 || strlen($password) < 8 || strlen($password) > 4096) {
-        sendJson(['success' => false, 'errors' => ['Enter a name, valid email address, and password of at least 8 characters.']], 422);
+    $errors = validateAccountInput($data);
+    if ($errors) {
+        sendJson(['success' => false, 'errors' => $errors], 422);
     }
+    $name = trim($data['full_name']);
+    $email = strtolower(trim($data['email']));
+    $password = $data['password'];
     try {
         $query = $pdo->prepare("INSERT INTO users (full_name, email, password_hash, role) VALUES (:name, :email, :password, 'OFFICER')");
         $query->execute(['name' => $name, 'email' => $email, 'password' => password_hash($password, PASSWORD_DEFAULT)]);
@@ -77,11 +79,12 @@ if ($method === 'PATCH') {
 }
 
 if ($method === 'PUT') {
-    $name = trim((string) ($data['full_name'] ?? ''));
-    $email = strtolower(trim((string) ($data['email'] ?? '')));
-    if ($name === '' || mb_strlen($name) > 100 || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 150) {
-        sendJson(['success' => false, 'errors' => ['Enter a name and valid email address.']], 422);
+    $errors = validateAccountInput($data, false);
+    if ($errors) {
+        sendJson(['success' => false, 'errors' => $errors], 422);
     }
+    $name = trim($data['full_name']);
+    $email = strtolower(trim($data['email']));
     try {
         $query = $pdo->prepare('UPDATE users SET full_name = :name, email = :email WHERE id = :id');
         $query->execute(['name' => $name, 'email' => $email, 'id' => $id]);

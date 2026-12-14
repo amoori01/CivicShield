@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../middleware/auth.php';
 require_once __DIR__ . '/../middleware/csrf.php';
+require_once __DIR__ . '/../services/validator.php';
 
 $action = $_GET['action'] ?? '';
 if ($action === 'csrf') {
@@ -16,12 +17,13 @@ requireCsrfToken();
 $data = requestData();
 
 if ($action === 'register') {
-    $name = trim((string) ($data['full_name'] ?? ''));
-    $email = strtolower(trim((string) ($data['email'] ?? '')));
-    $password = (string) ($data['password'] ?? '');
-    if ($name === '' || mb_strlen($name) > 100 || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 150 || strlen($password) < 8 || strlen($password) > 4096) {
-        sendJson(['success' => false, 'errors' => ['Enter your name, a valid email address, and a password of at least 8 characters.']], 422);
+    $errors = validateAccountInput($data);
+    if ($errors) {
+        sendJson(['success' => false, 'errors' => $errors], 422);
     }
+    $name = trim($data['full_name']);
+    $email = strtolower(trim($data['email']));
+    $password = $data['password'];
     $query = database()->prepare('INSERT INTO users (full_name, email, password_hash, role) VALUES (:name, :email, :password, \'CITIZEN\')');
     try {
         $query->execute(['name' => $name, 'email' => $email, 'password' => password_hash($password, PASSWORD_DEFAULT)]);

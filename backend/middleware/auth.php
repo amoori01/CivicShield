@@ -22,7 +22,12 @@ function database(): PDO
 {
     static $connection = null;
     if (!$connection instanceof PDO) {
-        $connection = require __DIR__ . '/../config/database.php';
+        try {
+            $connection = require __DIR__ . '/../config/database.php';
+        } catch (PDOException $exception) {
+            error_log('Database connection failed: ' . $exception->getMessage());
+            sendJson(['success' => false, 'errors' => ['The database is temporarily unavailable.']], 503);
+        }
     }
     return $connection;
 }
@@ -87,11 +92,15 @@ function requestData(): array
     if ($raw === '' || $raw === false) {
         return $_POST;
     }
-    $decoded = json_decode($raw, true);
-    if (!is_array($decoded)) {
+    try {
+        $decoded = json_decode($raw, false, 512, JSON_THROW_ON_ERROR);
+    } catch (JsonException) {
+        sendJson(['success' => false, 'errors' => ['Please provide valid JSON request data.']], 400);
+    }
+    if (!$decoded instanceof stdClass) {
         sendJson(['success' => false, 'errors' => ['Please provide valid request data.']], 400);
     }
-    return $decoded;
+    return (array) $decoded;
 }
 
 function requireMethod(array $methods): void
@@ -104,9 +113,17 @@ function requireMethod(array $methods): void
 
 function sendJson(array $payload, int $status = 200): never
 {
+    if ($status < 100 || $status > 599) {
+        throw new InvalidArgumentException('HTTP response status must be between 100 and 599.');
+    }
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
-    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
     exit;
 }
+
+set_exception_handler(static function (Throwable $exception): void {
+    error_log(sprintf('Unhandled API exception: %s in %s:%d', $exception->getMessage(), $exception->getFile(), $exception->getLine()));
+    sendJson(['success' => false, 'errors' => ['An unexpected server error occurred.']], 500);
+});

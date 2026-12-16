@@ -13,6 +13,7 @@ uploads/
 tmp/
 *.tmp
 *.log
+Civicshield Figma.pdf
 
 # Test and build artifacts
 coverage/

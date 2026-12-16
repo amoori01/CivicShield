@@ -9,13 +9,18 @@ Requirements: Docker Desktop (or Docker Engine) with the Compose plugin.
 1. Copy `.env.example` to `.env`. The included values are for local development; use private credentials for any shared deployment.
 2. Start the application with `docker compose up -d --build`.
 3. Open the application at <http://localhost:8080>. phpMyAdmin is available at <http://localhost:8081>.
-4. Sign in using one of these fictional accounts. The demo password for each account is `CivicShield!2026`.
+4. Sign in using one of these fictional accounts. The demo password for every account is `CivicShield!2026`.
 
-| Role | Email |
-| --- | --- |
-| Administrator | `admin@example.com` |
-| Police officer | `officer@example.com` |
-| Citizen | `citizen@example.com` |
+| Role | Name | Email |
+| --- | --- | --- |
+| Administrator | Alem Tesfaye | `admin@example.com` |
+| Police officer | Dawit Bekele | `officer@example.com` |
+| Police officer | Hana Girma | `officer2@example.com` |
+| Citizen | Selam Abebe | `citizen@example.com` |
+| Citizen | Yonas Mekonnen | `citizen2@example.com` |
+| Citizen | Meron Haile | `citizen3@example.com` |
+
+The seed file also creates eight incident types, twelve fictional reports across Bole, Piassa, Saris, Kazanchis, and Megenagna, their history entries, assignments, and notifications.
 
 The web and database images include the application files and initial SQL schema, so Docker can read them without host bind mounts. MySQL loads the schema when it first initializes an empty database volume. To include later SQL changes in an existing database, apply a migration or reset the local database with `docker compose down -v` and then `docker compose up -d --build`. **Resetting removes the local database volume and its contents.** Rebuild the images after changing frontend, backend, Docker, or SQL files with `docker compose up -d --build`.
 
@@ -24,6 +29,7 @@ Useful commands:
 - `docker compose logs -f web` — view PHP/Apache logs
 - `docker compose logs -f db` — view MySQL startup logs
 - `docker compose down` — stop containers while keeping database data
+- `docker compose exec db sh -c 'mysql -u "$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE" -e "SHOW TABLES; SELECT role, COUNT(*) FROM users GROUP BY role; SELECT COUNT(*) FROM reports;"'` — verify the six tables and seed rows
 
 ## Application structure
 

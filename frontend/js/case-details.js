@@ -6,6 +6,38 @@ const message = document.getElementById('case-message');
 const timeline = document.getElementById('case-timeline');
 const statusForm = document.getElementById('status-form');
 const nextStatus = document.getElementById('next-status');
+const citizenControls = document.getElementById('citizen-controls');
+const editReportButton = document.getElementById('edit-report-button');
+const deleteReportButton = document.getElementById('delete-report-button');
+const deleteConfirmPanel = document.getElementById('delete-confirm-panel');
+const confirmDeleteButton = document.getElementById('confirm-delete-button');
+const cancelDeleteButton = document.getElementById('cancel-delete-button');
+const editReportCard = document.getElementById('edit-report-card');
+const editReportForm = document.getElementById('edit-report-form');
+const cancelEditButton = document.getElementById('cancel-edit-button');
+const editFormMessage = document.getElementById('edit-form-message');
+
+let currentReport = null;
+
+if (editReportForm) {
+  const editDateField = editReportForm.elements.namedItem('incident_date');
+  const localNow = new Date();
+  const localToday = new Date(localNow.getTime() - localNow.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+  if (editDateField) editDateField.max = localToday;
+}
+
+function openEditForm() {
+  if (!currentReport || !editReportForm || !editReportCard) return;
+  editReportForm.elements.namedItem('incident_type_id').value = String(currentReport.incident_type_id || '');
+  editReportForm.elements.namedItem('incident_date').value = currentReport.incident_date || '';
+  editReportForm.elements.namedItem('location').value = currentReport.location || '';
+  editReportForm.elements.namedItem('incident_time').value = currentReport.incident_time || '';
+  editReportForm.elements.namedItem('description').value = currentReport.description || '';
+  showMessage(editFormMessage, '');
+  if (deleteConfirmPanel) deleteConfirmPanel.hidden = true;
+  editReportCard.hidden = false;
+  editReportForm.elements.namedItem('location')?.focus();
+}
 nextStatus?.addEventListener('change', () => {
   const note = document.getElementById('status-note');
   const earlyClose = nextStatus.value === 'Closed';
@@ -46,6 +78,7 @@ async function loadCase() {
   }
   try {
     const report = await apiRequest(`/api/reports.php?id=${encodeURIComponent(reportId)}`);
+    currentReport = report;
     document.title = `${report.reference_number || 'Case details'} · CivicShield`;
     document.getElementById('case-heading').textContent = report.incident_type || 'Case details';
     document.getElementById('case-reference').textContent = report.reference_number || 'Reference pending';
@@ -55,6 +88,17 @@ async function loadCase() {
     document.getElementById('case-description').textContent = report.description || '—';
     document.getElementById('case-status').replaceChildren(makeStatusBadge(report.status));
     renderUpdates(report.updates || []);
+
+    if (citizenControls) {
+      const canEdit = Boolean(report.can_edit);
+      const canDelete = Boolean(report.can_delete);
+      citizenControls.hidden = !(canEdit || canDelete);
+      if (editReportButton) editReportButton.hidden = !canEdit;
+      if (deleteReportButton) deleteReportButton.hidden = !canDelete;
+      if (!canEdit && editReportCard) editReportCard.hidden = true;
+      if (!canDelete && deleteConfirmPanel) deleteConfirmPanel.hidden = true;
+      if (canEdit && window.location.hash === '#edit') openEditForm();
+    }
     if (report.can_update_status) {
       const controls = document.getElementById('officer-controls');
       const select = document.getElementById('next-status');
@@ -92,6 +136,67 @@ statusForm?.addEventListener('submit', async (event) => {
     await loadCase();
   } catch (error) {
     showMessage(statusMessage, error.message || 'We could not save this update. Please try again.');
+  }
+});
+
+editReportButton?.addEventListener('click', openEditForm);
+
+cancelEditButton?.addEventListener('click', () => {
+  if (editReportCard) editReportCard.hidden = true;
+  showMessage(editFormMessage, '');
+});
+
+editReportForm?.elements.namedItem('location')?.addEventListener('input', (event) => {
+  event.currentTarget.setCustomValidity('');
+});
+editReportForm?.elements.namedItem('description')?.addEventListener('input', (event) => {
+  event.currentTarget.setCustomValidity('');
+});
+
+editReportForm?.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!reportId) return;
+  const locationField = editReportForm.elements.namedItem('location');
+  const descriptionField = editReportForm.elements.namedItem('description');
+  const trimmedLocation = locationField.value.trim();
+  const trimmedDescription = descriptionField.value.trim();
+  locationField.setCustomValidity(trimmedLocation ? '' : 'Enter a location of no more than 255 characters.');
+  descriptionField.setCustomValidity(trimmedDescription.length >= 20 ? '' : 'Description must be at least 20 characters.');
+  if (!editReportForm.reportValidity()) return;
+
+  const values = Object.fromEntries(new FormData(editReportForm));
+  try {
+    await apiRequest(`/api/reports.php?id=${encodeURIComponent(reportId)}`, { method: 'PUT', data: values });
+    if (editReportCard) editReportCard.hidden = true;
+    showMessage(message, 'Your pending report has been updated.');
+    if (window.location.hash === '#edit') {
+      window.history.replaceState({}, '', `/case-details.html?id=${encodeURIComponent(reportId)}`);
+    }
+    await loadCase();
+  } catch (error) {
+    showMessage(editFormMessage, error.message || 'We could not update this report. Please try again.');
+  }
+});
+
+deleteReportButton?.addEventListener('click', () => {
+  if (editReportCard) editReportCard.hidden = true;
+  if (deleteConfirmPanel) deleteConfirmPanel.hidden = false;
+});
+
+cancelDeleteButton?.addEventListener('click', () => {
+  if (deleteConfirmPanel) deleteConfirmPanel.hidden = true;
+});
+
+confirmDeleteButton?.addEventListener('click', async () => {
+  if (!reportId) return;
+  confirmDeleteButton.disabled = true;
+  try {
+    await apiRequest(`/api/reports.php?id=${encodeURIComponent(reportId)}`, { method: 'DELETE' });
+    window.location.href = '/my-reports.html?deleted=1';
+  } catch (error) {
+    confirmDeleteButton.disabled = false;
+    if (deleteConfirmPanel) deleteConfirmPanel.hidden = true;
+    showMessage(message, error.message || 'We could not delete this report. Please try again.');
   }
 });
 

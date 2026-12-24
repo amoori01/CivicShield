@@ -7,7 +7,35 @@
     <div class="page-heading" style="margin-top:1rem"><div><h1 id="case-heading">Your report</h1><p class="page-intro">Review the report details and follow its progress.</p></div><div id="case-status" class="muted" role="status">Loading case status…</div></div>
     <div id="case-message" role="status" aria-live="polite"></div>
     <div class="grid grid-two" style="align-items:start"><div class="stack">
-      <section class="card"><div class="card-header"><div><h2>Incident information</h2><p>Details submitted with this report.</p></div><span id="case-reference" class="mono-pill">Loading reference</span></div><dl class="details-list"><div><dt>Incident type</dt><dd id="case-type">Loading…</dd></div><div><dt>Location</dt><dd id="case-location">Loading…</dd></div><div><dt>Date and time</dt><dd id="case-date">Loading…</dd></div><div><dt>Description</dt><dd id="case-description">Loading…</dd></div></dl></section>
+      <section class="card"><div class="card-header"><div><h2>Incident information</h2><p>Details submitted with this report.</p></div><span id="case-reference" class="mono-pill">Loading reference</span></div><dl class="details-list"><div><dt>Incident type</dt><dd id="case-type">Loading…</dd></div><div><dt>Location</dt><dd id="case-location">Loading…</dd></div><div><dt>Date and time</dt><dd id="case-date">Loading…</dd></div><div><dt>Description</dt><dd id="case-description">Loading…</dd></div></dl>
+        <div id="citizen-controls" class="form-actions" hidden>
+          <button id="edit-report-button" class="button button-secondary" type="button" hidden>Edit report</button>
+          <button id="delete-report-button" class="button button-secondary danger-action" type="button" hidden>Delete report</button>
+        </div>
+        <div id="delete-confirm-panel" hidden style="margin-top:1rem;padding:1rem;border:1px solid var(--danger-border);border-radius:var(--radius-control);background:var(--danger-bg);color:var(--danger-text)">
+          <p style="margin:0 0 .75rem"><strong>Delete this pending report?</strong> This action cannot be undone.</p>
+          <div class="form-actions" style="margin-top:0">
+            <button id="confirm-delete-button" class="button button-secondary danger-action" type="button">Confirm delete</button>
+            <button id="cancel-delete-button" class="button button-secondary" type="button">Cancel</button>
+          </div>
+        </div>
+      </section>
+      <section class="card" id="edit-report-card" hidden>
+        <div class="card-header"><div><h2>Edit pending report</h2><p>Update the details of your report before it is reviewed.</p></div></div>
+        <form id="edit-report-form">
+          <div class="form-grid">
+            <div class="field"><label for="edit-incident-type">Incident type <span class="required-mark">*</span></label><select id="edit-incident-type" name="incident_type_id" required><option value="">Choose an incident type</option><option value="1">Theft</option><option value="2">Robbery</option><option value="3">Assault</option><option value="4">Vandalism</option><option value="5">Burglary</option><option value="6">Fraud</option><option value="7">Suspicious Activity</option><option value="8">Other</option></select></div>
+            <div class="field"><label for="edit-incident-date">Date of incident <span class="required-mark">*</span></label><input id="edit-incident-date" name="incident_date" type="date" required></div>
+          </div>
+          <div class="form-grid" style="margin-top:1rem">
+            <div class="field"><label for="edit-location">Where did it happen? <span class="required-mark">*</span></label><input id="edit-location" name="location" maxlength="255" required></div>
+            <div class="field"><label for="edit-incident-time">Approximate time</label><input id="edit-incident-time" name="incident_time" type="time"></div>
+          </div>
+          <div class="field" style="margin-top:1rem"><label for="edit-description">What happened? <span class="required-mark">*</span></label><textarea id="edit-description" name="description" minlength="20" maxlength="5000" required></textarea><p class="field-hint">Please include at least 20 characters.</p></div>
+          <p id="edit-form-message" role="status" aria-live="polite"></p>
+          <div class="form-actions"><button class="button" type="submit">Save changes</button><button id="cancel-edit-button" class="button button-secondary" type="button">Cancel</button></div>
+        </form>
+      </section>
       <section class="card"><div class="card-header"><div><h2>Case history</h2><p>Updates recorded for this report.</p></div></div><div id="case-timeline" class="timeline-list"><p class="muted">Loading updates…</p></div></section>
     </div><aside class="stack"><section class="card"><h2>Need urgent help?</h2><p class="muted">This page is not monitored for emergencies. Call the police emergency line if someone is in immediate danger.</p><a class="button button-secondary" href="tel:991">Call 991</a></section>
       <section class="card" id="officer-controls" hidden><div class="card-header"><div><h2>Update case</h2><p>Record the next status and any investigation note.</p></div></div><form id="status-form"><div class="field"><label for="next-status">New status</label><select id="next-status" name="status" required><option value="">Choose a status</option><option>Under Review</option><option>Under Investigation</option><option>Resolved</option><option>Closed</option></select></div><div class="field"><label for="status-note">Update note</label><textarea id="status-note" name="note" placeholder="Add information to the case history"></textarea><p class="field-hint">A note is required when closing a case early.</p></div><button class="button" type="submit">Save update</button><p id="status-message" role="status" aria-live="polite"></p></form></section>

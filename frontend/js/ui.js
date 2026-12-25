@@ -1,4 +1,9 @@
-const statusStyles = {
+/**
+ * CivicShield shared UI helpers (B-09 / NFR-12)
+ * Safe DOM builders, status badges, alerts/toasts, loading states, and form error rendering.
+ */
+
+const STATUS_STYLES = {
   Pending: ['pending', 'clock'],
   'Under Review': ['review', 'search'],
   'Under Investigation': ['investigation', 'shield'],
@@ -6,16 +11,43 @@ const statusStyles = {
   Closed: ['closed', 'lock'],
 };
 
-const svgNs = 'http://www.w3.org/2000/svg';
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+const ESCAPE_MAP = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
+
+function isSafeSvgAttribute(name) {
+  const lower = String(name).toLowerCase();
+  return !lower.startsWith('on') && lower !== 'href' && lower !== 'xlink:href';
+}
 
 function svgElement(tag, attributes = {}) {
-  const element = document.createElementNS(svgNs, tag);
-  Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, value));
+  const element = document.createElementNS(SVG_NS, tag);
+  Object.entries(attributes).forEach(([name, value]) => {
+    if (value !== undefined && value !== null && isSafeSvgAttribute(name)) {
+      element.setAttribute(name, String(value));
+    }
+  });
   return element;
 }
 
 function statusIcon(kind) {
-  const svg = svgElement('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' });
+  const svg = svgElement('svg', {
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': '1.8',
+    'stroke-linecap': 'round',
+    'stroke-linejoin': 'round',
+    'aria-hidden': 'true',
+    focusable: 'false',
+  });
+
   const shapes = {
     clock: [
       ['circle', { cx: '12', cy: '12', r: '8' }],
@@ -38,12 +70,19 @@ function statusIcon(kind) {
       ['path', { d: 'M8 10V7a4 4 0 1 1 8 0v3m-4 4v2' }],
     ],
   };
-  (shapes[kind] ?? shapes.clock).forEach(([tag, attributes]) => svg.append(svgElement(tag, attributes)));
+
+  (shapes[kind] ?? shapes.clock).forEach(([tag, attributes]) => {
+    svg.append(svgElement(tag, attributes));
+  });
   return svg;
 }
 
+export function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (char) => ESCAPE_MAP[char]);
+}
+
 export function showMessage(element, message) {
-  if (element) element.textContent = message;
+  if (element) element.textContent = message ?? '';
 }
 
 export function makeText(tag, value, className = '') {
@@ -54,10 +93,11 @@ export function makeText(tag, value, className = '') {
 }
 
 export function makeStatusBadge(status) {
-  const [style, icon] = statusStyles[status] ?? ['closed', 'lock'];
+  const label = typeof status === 'string' && status.trim() ? status.trim() : 'Unknown status';
+  const [style, icon] = STATUS_STYLES[label] ?? ['closed', 'lock'];
   const badge = document.createElement('span');
   badge.className = `status-badge status-${style}`;
-  badge.append(statusIcon(icon), document.createTextNode(status || 'Unknown status'));
+  badge.append(statusIcon(icon), document.createTextNode(label));
   return badge;
 }
 
@@ -66,9 +106,94 @@ export function makeReferencePill(reference) {
 }
 
 export function addChatMessage(container, message, role = 'assistant') {
+  if (!container) return;
+  const safeRole = role === 'user' ? 'user' : 'assistant';
   const bubble = document.createElement('div');
-  bubble.className = `chat-message${role === 'user' ? ' user' : ''}`;
+  bubble.className = safeRole === 'user' ? 'chat-message user' : 'chat-message';
   bubble.append(makeText('p', message));
   container.append(bubble);
   container.scrollTop = container.scrollHeight;
+}
+
+export function showAlert(container, message, type = 'error') {
+  const target = typeof container === 'string' ? document.querySelector(container) : container;
+  if (!target) return;
+
+  const safeType = ['error', 'success', 'warning', 'info'].includes(type) ? type : 'error';
+  target.className = `alert alert-${safeType}`;
+  target.textContent = message ?? '';
+  target.hidden = false;
+}
+
+export function clearAlert(container) {
+  const target = typeof container === 'string' ? document.querySelector(container) : container;
+  if (!target) return;
+
+  target.textContent = '';
+  target.hidden = true;
+}
+
+export function showToast(message, type = 'info', durationMs = 3500) {
+  if (typeof document === 'undefined' || !document.body) return;
+
+  const safeType = ['error', 'success', 'warning', 'info'].includes(type) ? type : 'info';
+  let host = document.getElementById('toast-container');
+  if (!host) {
+    host = document.createElement('div');
+    host.id = 'toast-container';
+    host.setAttribute('aria-live', 'polite');
+    document.body.append(host);
+  }
+
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${safeType}`;
+  toast.textContent = message ?? '';
+  host.append(toast);
+
+  window.setTimeout(() => {
+    toast.remove();
+  }, durationMs);
+}
+
+export function setButtonLoading(button, isLoading, loadingText = 'Working...') {
+  if (!button) return;
+
+  if (isLoading) {
+    if (button.dataset.originalText === undefined) {
+      button.dataset.originalText = button.textContent ?? '';
+    }
+    button.textContent = loadingText;
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+  } else {
+    if (button.dataset.originalText !== undefined) {
+      button.textContent = button.dataset.originalText;
+      delete button.dataset.originalText;
+    }
+    button.disabled = false;
+    button.removeAttribute('aria-busy');
+  }
+}
+
+export function clearFieldErrors(form) {
+  if (!form) return;
+  form.querySelectorAll('.field-error').forEach((el) => el.remove());
+}
+
+export function renderFieldErrors(form, fieldErrors) {
+  if (!form) return;
+  clearFieldErrors(form);
+  if (!fieldErrors || typeof fieldErrors !== 'object') return;
+
+  Object.entries(fieldErrors).forEach(([fieldName, msg]) => {
+    const field = form.elements?.[fieldName];
+    const target = field instanceof RadioNodeList ? field[field.length - 1] : field;
+    if (!target || !target.parentNode) return;
+
+    const text = Array.isArray(msg) ? msg[0] : String(msg ?? '');
+    if (!text) return;
+
+    const err = makeText('small', text, 'field-error');
+    target.insertAdjacentElement('afterend', err);
+  });
 }

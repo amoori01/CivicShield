@@ -64,6 +64,7 @@ loadOverview();
 loadReports();
 loadOfficers();
 loadUsers();
+loadIncidentTypes();
 bindIncidentTypeActions();
 
 function managementActions() {
@@ -88,7 +89,13 @@ function managementActions() {
         await apiRequest(endpoint, { method: 'POST', data: Object.fromEntries(new FormData(form)) });
         showMessage(output, success);
         form.reset();
-        if (endpoint === '/api/users.php') loadUsers();
+       if (endpoint === '/api/users.php') {
+  loadUsers();
+}
+
+if (endpoint === '/api/incident-types.php') {
+  loadIncidentTypes();
+}
       } catch (error) {
         showMessage(output, error.message || 'We could not save those changes. Please try again.');
       }
@@ -110,6 +117,88 @@ function managementActions() {
     }
   });
 }
+
+async function loadIncidentTypes() {
+  const list = document.querySelector('#incident-types .management-list');
+
+  if (!list) return;
+
+  try {
+    const types = await apiRequest('/api/incident-types.php');
+
+    list.replaceChildren();
+
+    if (!Array.isArray(types) || types.length === 0) {
+      const emptyState = document.createElement('div');
+      emptyState.className = 'empty-state';
+
+      const heading = document.createElement('h3');
+      heading.textContent = 'No incident types available';
+
+      const paragraph = document.createElement('p');
+      paragraph.textContent = 'Add an incident type to make it available.';
+
+      emptyState.append(heading, paragraph);
+      list.appendChild(emptyState);
+      return;
+    }
+
+    types.forEach((type) => {
+      const row = document.createElement('div');
+      row.className = 'management-row';
+      row.dataset.incidentTypeId = type.id;
+
+      const details = document.createElement('div');
+
+      const name = document.createElement('strong');
+      name.dataset.typeName = '';
+      name.textContent = type.name;
+
+      const description = document.createElement('span');
+      const reportCount = Number(type.report_count || 0);
+
+      description.textContent = reportCount > 0
+        ? `${reportCount} report(s) using this type`
+        : 'Available for reports';
+
+      details.append(name, description);
+
+      const editButton = document.createElement('button');
+      editButton.type = 'button';
+      editButton.className = 'text-button';
+      editButton.dataset.editType = '';
+      editButton.textContent = 'Edit';
+      editButton.setAttribute(
+        'aria-label',
+        `Edit ${type.name} incident type`
+      );
+
+      const deleteButton = document.createElement('button');
+      deleteButton.type = 'button';
+      deleteButton.className = 'text-button danger-action';
+      deleteButton.dataset.deleteType = '';
+      deleteButton.textContent = 'Delete';
+      deleteButton.setAttribute(
+        'aria-label',
+        `Delete ${type.name} incident type`
+      );
+
+      row.append(details, editButton, deleteButton);
+      list.appendChild(row);
+    });
+  } catch (error) {
+    console.error('Could not load incident types:', error);
+
+    list.replaceChildren();
+
+    const message = document.createElement('p');
+    message.className = 'empty-state';
+    message.textContent = 'Could not load incident types. Please refresh the page.';
+
+    list.appendChild(message);
+  }
+}
+
 
 function bindIncidentTypeActions() {
   const list = document.querySelector('#incident-types .management-list');
@@ -150,9 +239,12 @@ function bindIncidentTypeActions() {
       form.addEventListener('submit', async (submitEvent) => {
         submitEvent.preventDefault();
         try {
-          await apiRequest(`/api/incident-types.php?id=${encodeURIComponent(id)}`, { method: 'PUT', data: { name: input.value.trim() } });
-          nameNode.textContent = input.value.trim();
-          form.remove();
+          await apiRequest(`/api/incident-types.php?id=${encodeURIComponent(id)}`, {
+  method: 'PUT',
+  data: { name: input.value.trim() }
+});
+
+await loadIncidentTypes();
         } catch (error) {
           let status = form.querySelector('[role="status"]');
           if (!status) {
@@ -170,8 +262,11 @@ function bindIncidentTypeActions() {
 
     if (deleteButton && window.confirm(`Delete the incident type “${nameNode.textContent}”?`)) {
       try {
-        await apiRequest(`/api/incident-types.php?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
-        row.remove();
+       await apiRequest(`/api/incident-types.php?id=${encodeURIComponent(id)}`, {
+  method: 'DELETE'
+});
+
+await loadIncidentTypes();
       } catch (error) {
         showMessage(document.getElementById('type-form-message'), error.message || 'We could not delete this incident type.');
       }

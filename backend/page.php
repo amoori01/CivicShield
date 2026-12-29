@@ -25,6 +25,6 @@ if (!in_array($user['role'], $rules[$page], true)) {
     header('Content-Type: text/plain; charset=utf-8');
     exit('You do not have access to this page.');
 }
-$file = __DIR__ . '/../frontend/' . $page;
+$file = '/var/www/html/' . $page;
 header('Content-Type: text/html; charset=utf-8');
 readfile($file);

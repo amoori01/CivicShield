@@ -75,16 +75,20 @@ function handleGetReports(PDO $pdo, array $user): void
         }
 
         $updatesQuery = $pdo->prepare(
-            'SELECT id, old_status, new_status, note, created_at
-             FROM report_updates
-             WHERE report_id = :report_id
-             ORDER BY created_at ASC, id ASC'
+            'SELECT ru.id, ru.officer_id, u.full_name AS officer_name,
+                    ru.old_status, ru.new_status, ru.note, ru.created_at
+             FROM report_updates ru
+             LEFT JOIN users u ON u.id = ru.officer_id
+             WHERE ru.report_id = :report_id
+             ORDER BY ru.created_at ASC, ru.id ASC'
         );
         $updatesQuery->execute(['report_id' => $id]);
         $updates = $updatesQuery->fetchAll();
         foreach ($updates as &$update) {
             $update['id'] = (int) $update['id'];
+            $update['officer_id'] = $update['officer_id'] !== null ? (int) $update['officer_id'] : null;
         }
+        unset($update);
 
         $payload = formatReportRow($report, $user);
         $payload['updates'] = $updates;

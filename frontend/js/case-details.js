@@ -49,26 +49,47 @@ document.getElementById('status-note')?.addEventListener('input', (event) => {
   event.currentTarget.setCustomValidity(earlyClose && !event.currentTarget.value.trim() ? 'Add a note before closing this case.' : '');
 });
 
+function renderUpdate(update) {
+  const item = document.createElement('div');
+  item.className = 'timeline-item';
+  const marker = document.createElement('div');
+  marker.className = 'timeline-marker';
+  marker.append(document.createElement('span'));
+  const content = document.createElement('div');
+  content.className = 'timeline-content';
+
+  const statusRow = document.createElement('div');
+  statusRow.className = 'timeline-status';
+  const isInitialEntry = update.old_status === null && update.new_status === 'Pending';
+  if (isInitialEntry) {
+    content.append(makeText('strong', 'Report submitted'));
+  }
+  if (update.old_status && update.new_status && update.old_status !== update.new_status) {
+    statusRow.append(makeStatusBadge(update.old_status), makeText('span', '→', 'timeline-arrow'), makeStatusBadge(update.new_status));
+  } else if (update.new_status) {
+    statusRow.append(makeStatusBadge(update.new_status));
+  } else {
+    content.append(makeText('strong', 'Case note'));
+  }
+  if (statusRow.childElementCount) content.append(statusRow);
+  if (update.note) content.append(makeText('p', update.note, 'timeline-note'));
+
+  const meta = [];
+  if (update.created_at) meta.push(update.created_at);
+  if (update.officer_name) meta.push(`Recorded by ${update.officer_name}`);
+  else if (isInitialEntry) meta.push('Included with the original report');
+  if (meta.length) content.append(makeText('p', meta.join(' · '), 'timeline-meta'));
+
+  item.append(marker, content);
+  return item;
+}
+
 function renderUpdates(updates = []) {
   if (!updates.length) {
     timeline.replaceChildren(makeText('p', 'No updates have been recorded yet.', 'muted'));
     return;
   }
-  timeline.replaceChildren(...updates.map((update) => {
-    const item = document.createElement('div');
-    item.className = 'timeline-item';
-    const marker = document.createElement('div');
-    marker.className = 'timeline-marker';
-    marker.append(document.createElement('span'));
-    const content = document.createElement('div');
-    content.className = 'timeline-content';
-    if (update.new_status) content.append(makeStatusBadge(update.new_status));
-    else content.append(makeText('strong', 'Case note'));
-    if (update.note) content.append(makeText('p', update.note));
-    if (update.created_at) content.append(makeText('p', update.created_at));
-    item.append(marker, content);
-    return item;
-  }));
+  timeline.replaceChildren(...updates.map(renderUpdate));
 }
 
 async function loadCase() {

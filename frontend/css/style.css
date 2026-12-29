@@ -221,6 +221,11 @@ tbody tr:last-child td { border-bottom: 0; }
 .timeline-marker span { position: relative; z-index: 1; width: 13px; height: 13px; margin-top: .25rem; border: 2px solid var(--surface); border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .timeline-content strong { display: block; color: var(--primary); font-size: .88rem; }
 .timeline-content p { margin: .15rem 0 0; color: var(--muted); font-size: .82rem; }
+.timeline-status { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .35rem; }
+.timeline-content strong + .timeline-status { margin-top: .25rem; }
+.timeline-arrow { color: var(--muted); font-weight: 700; }
+.timeline-content .timeline-note { margin-top: .5rem; color: var(--text); font-size: .88rem; white-space: pre-wrap; }
+.timeline-content .timeline-meta { margin-top: .45rem; font-size: .76rem; }
 .assistant-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(290px, .85fr); align-items: start; gap: 1rem; }
 .chat-card { overflow: hidden; padding: 0; }
 .chat-header { display: flex; align-items: center; gap: .75rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); }

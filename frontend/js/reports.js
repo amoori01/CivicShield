@@ -35,10 +35,25 @@ function reportCard(report) {
   const status = makeStatusBadge(report.status);
   heading.append(left, status);
   const details = makeText('p', [report.location, report.incident_date].filter(Boolean).join(' · '), 'muted');
+  const actions = document.createElement('div');
+  actions.className = 'form-actions';
+  actions.style.marginTop = '.5rem';
   const link = makeText('a', 'View case updates →', 'text-button');
   link.href = `/case-details.html?id=${encodeURIComponent(report.id)}`;
-  article.append(heading, details, link);
+  actions.append(link);
+  if (report.can_edit) {
+    const editLink = makeText('a', 'Edit or delete', 'text-button');
+    editLink.href = `/case-details.html?id=${encodeURIComponent(report.id)}#edit`;
+    actions.append(editLink);
+  }
+  article.append(heading, details, actions);
   return article;
+}
+
+const casesMessage = document.getElementById('cases-message');
+if (casesMessage && new URLSearchParams(window.location.search).get('deleted') === '1') {
+  showMessage(casesMessage, 'Your pending report has been deleted.');
+  window.history.replaceState({}, '', '/my-reports.html');
 }
 
 const list = document.getElementById('reports-list');
@@ -56,7 +71,14 @@ if (list) {
 const filterButton = document.getElementById('case-filter-button');
 filterButton?.addEventListener('click', async () => {
   const listTarget = document.getElementById('reports-list');
-  const search = document.getElementById('case-search')?.value.trim() ?? '';
+  const searchInput = document.getElementById('case-search');
+  const search = searchInput?.value.trim() ?? '';
+  if (search.length > 100) {
+    showMessage(casesMessage, 'Search must be 100 characters or fewer.');
+    searchInput?.focus();
+    return;
+  }
+  showMessage(casesMessage, '');
   const status = document.getElementById('case-status')?.value ?? '';
   const query = new URLSearchParams({ search, status });
   try {

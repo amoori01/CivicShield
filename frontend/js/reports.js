@@ -4,21 +4,40 @@ import { makeReferencePill, makeStatusBadge, makeText, showMessage } from './ui.
 const form = document.getElementById('report-form');
 if (form) {
   const dateField = form.elements.namedItem('incident_date');
+  const locationField = form.elements.namedItem('location');
+  const descriptionField = form.elements.namedItem('description');
+  const submitButton = form.querySelector('button[type="submit"]');
   const localNow = new Date();
   const localToday = new Date(localNow.getTime() - localNow.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
   if (dateField) dateField.max = localToday;
 
+  const validateLocation = () => {
+    if (locationField) locationField.setCustomValidity(locationField.value.trim() ? '' : 'Enter a location.');
+  };
+  const validateDescription = () => {
+    if (!descriptionField) return;
+    const trimmedDescription = descriptionField.value.trim();
+    descriptionField.setCustomValidity(trimmedDescription.length >= 20 ? '' : 'Description must be at least 20 characters.');
+  };
+  locationField?.addEventListener('input', validateLocation);
+  descriptionField?.addEventListener('input', validateDescription);
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const message = document.getElementById('form-message');
+    validateLocation();
+    validateDescription();
     if (!form.reportValidity()) return;
     const values = Object.fromEntries(new FormData(form));
+    if (submitButton) submitButton.disabled = true;
     try {
       const result = await apiRequest('/api/reports.php', { method: 'POST', data: values });
       showMessage(message, `Your report has been submitted. Case reference: ${result.reference_number}.`);
       form.reset();
     } catch (error) {
       showMessage(message, error.message || 'We could not submit your report. Please try again.');
+    } finally {
+      if (submitButton) submitButton.disabled = false;
     }
   });
 }

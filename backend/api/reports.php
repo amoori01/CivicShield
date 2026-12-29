@@ -6,6 +6,7 @@ require_once __DIR__ . '/../services/validator.php';
 require_once __DIR__ . '/../services/geocoding.php';
 
 const ALLOWED_REPORT_STATUSES = ['Pending', 'Under Review', 'Under Investigation', 'Resolved', 'Closed'];
+const MAX_REPORT_SEARCH_LENGTH = 100;
 
 function fetchReportById(PDO $pdo, int $id): ?array
 {
@@ -75,16 +76,20 @@ function handleGetReports(PDO $pdo, array $user): void
         }
 
         $updatesQuery = $pdo->prepare(
-            'SELECT id, old_status, new_status, note, created_at
-             FROM report_updates
-             WHERE report_id = :report_id
-             ORDER BY created_at ASC, id ASC'
+            'SELECT ru.id, ru.officer_id, u.full_name AS officer_name,
+                    ru.old_status, ru.new_status, ru.note, ru.created_at
+             FROM report_updates ru
+             LEFT JOIN users u ON u.id = ru.officer_id
+             WHERE ru.report_id = :report_id
+             ORDER BY ru.created_at ASC, ru.id ASC'
         );
         $updatesQuery->execute(['report_id' => $id]);
         $updates = $updatesQuery->fetchAll();
         foreach ($updates as &$update) {
             $update['id'] = (int) $update['id'];
+            $update['officer_id'] = $update['officer_id'] !== null ? (int) $update['officer_id'] : null;
         }
+        unset($update);
 
         $payload = formatReportRow($report, $user);
         $payload['updates'] = $updates;
@@ -99,7 +104,11 @@ function handleGetReports(PDO $pdo, array $user): void
         $params['user_id'] = $user['id'];
     }
 
-    $status = trim((string) ($_GET['status'] ?? ''));
+    $statusInput = $_GET['status'] ?? '';
+    if (!is_string($statusInput)) {
+        sendJson(['success' => false, 'errors' => ['Choose a valid report status.']], 422);
+    }
+    $status = trim($statusInput);
     if ($status !== '') {
         if (!in_array($status, ALLOWED_REPORT_STATUSES, true)) {
             sendJson(['success' => false, 'errors' => ['Choose a valid report status.']], 422);
@@ -114,7 +123,14 @@ function handleGetReports(PDO $pdo, array $user): void
         $params['type_id'] = $typeId;
     }
 
-    $search = trim((string) ($_GET['search'] ?? ''));
+    $searchInput = $_GET['search'] ?? '';
+    if (!is_string($searchInput)) {
+        sendJson(['success' => false, 'errors' => ['Search must be 100 characters or fewer.']], 422);
+    }
+    $search = trim($searchInput);
+    if (mb_strlen($search) > MAX_REPORT_SEARCH_LENGTH) {
+        sendJson(['success' => false, 'errors' => ['Search must be 100 characters or fewer.']], 422);
+    }
     if ($search !== '') {
         $where[] = '(r.reference_number LIKE :search_ref OR r.location LIKE :search_loc OR it.name LIKE :search_type)';
         $like = '%' . $search . '%';

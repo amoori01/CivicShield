@@ -25,6 +25,22 @@ if (!in_array($user['role'], $rules[$page], true)) {
     header('Content-Type: text/plain; charset=utf-8');
     exit('You do not have access to this page.');
 }
-$file = '/var/www/html/' . $page;
+$roots = [
+    dirname(__DIR__) . '/frontend',
+    dirname(__DIR__) . '/html',
+];
+$file = null;
+foreach ($roots as $root) {
+    $candidate = $root . '/' . $page;
+    if (is_file($candidate)) {
+        $file = $candidate;
+        break;
+    }
+}
+if ($file === null) {
+    http_response_code(404);
+    header('Content-Type: text/plain; charset=utf-8');
+    exit('Page not found.');
+}
 header('Content-Type: text/html; charset=utf-8');
 readfile($file);

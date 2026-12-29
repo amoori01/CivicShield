@@ -71,7 +71,14 @@ if (list) {
 const filterButton = document.getElementById('case-filter-button');
 filterButton?.addEventListener('click', async () => {
   const listTarget = document.getElementById('reports-list');
-  const search = document.getElementById('case-search')?.value.trim() ?? '';
+  const searchInput = document.getElementById('case-search');
+  const search = searchInput?.value.trim() ?? '';
+  if (search.length > 100) {
+    showMessage(casesMessage, 'Search must be 100 characters or fewer.');
+    searchInput?.focus();
+    return;
+  }
+  showMessage(casesMessage, '');
   const status = document.getElementById('case-status')?.value ?? '';
   const query = new URLSearchParams({ search, status });
   try {

@@ -12,13 +12,17 @@ function fetchReportById(PDO $pdo, int $id): ?array
 {
     $query = $pdo->prepare(
         'SELECT r.id, r.reference_number, r.user_id, r.incident_type_id, it.name AS incident_type,
-                r.location, r.latitude, r.longitude, r.incident_date, r.incident_time,
-                r.description, r.status, r.priority, r.ai_summary, r.ai_assisted,
-                r.created_at, r.updated_at
-         FROM reports r
-         INNER JOIN incident_types it ON it.id = r.incident_type_id
-         WHERE r.id = :id
-         LIMIT 1'
+        r.location, r.latitude, r.longitude, r.incident_date, r.incident_time,
+        r.description, r.status, r.priority, r.ai_summary, r.ai_assisted,
+        r.created_at, r.updated_at,
+        ca.officer_id AS assigned_officer_id,
+        assigned_officer.full_name AS officer_name
+ FROM reports r
+ INNER JOIN incident_types it ON it.id = r.incident_type_id
+ LEFT JOIN case_assignments ca ON ca.report_id = r.id
+ LEFT JOIN users assigned_officer ON assigned_officer.id = ca.officer_id
+ WHERE r.id = :id
+ LIMIT 1'
     );
     $query->execute(['id' => $id]);
     $row = $query->fetch();
@@ -35,7 +39,15 @@ function formatReportRow(array $row, array $user): array
         'reference_number' => $row['reference_number'],
         'user_id' => (int) $row['user_id'],
         'incident_type_id' => (int) $row['incident_type_id'],
+
         'incident_type' => $row['incident_type'],
+        'assigned_officer_id' => $row['assigned_officer_id'] !== null
+    ? (int) $row['assigned_officer_id']
+    : null,
+'officer_id' => $row['assigned_officer_id'] !== null
+    ? (int) $row['assigned_officer_id']
+    : null,
+'officer_name' => $row['officer_name'],
         'location' => $row['location'],
         'latitude' => $row['latitude'] !== null ? (float) $row['latitude'] : null,
         'longitude' => $row['longitude'] !== null ? (float) $row['longitude'] : null,
@@ -134,13 +146,16 @@ function handleGetReports(PDO $pdo, array $user): void
         $params['search_loc'] = $like;
         $params['search_type'] = $like;
     }
-
-    $sql = 'SELECT r.id, r.reference_number, r.user_id, r.incident_type_id, it.name AS incident_type,
-                   r.location, r.latitude, r.longitude, r.incident_date, r.incident_time,
-                   r.description, r.status, r.priority, r.ai_summary, r.ai_assisted,
-                   r.created_at, r.updated_at
-            FROM reports r
-            INNER JOIN incident_types it ON it.id = r.incident_type_id';
+$sql = 'SELECT r.id, r.reference_number, r.user_id, r.incident_type_id, it.name AS incident_type,
+               r.location, r.latitude, r.longitude, r.incident_date, r.incident_time,
+               r.description, r.status, r.priority, r.ai_summary, r.ai_assisted,
+               r.created_at, r.updated_at,
+               ca.officer_id AS assigned_officer_id,
+               assigned_officer.full_name AS officer_name
+        FROM reports r
+        INNER JOIN incident_types it ON it.id = r.incident_type_id
+        LEFT JOIN case_assignments ca ON ca.report_id = r.id
+        LEFT JOIN users assigned_officer ON assigned_officer.id = ca.officer_id';
     if ($where) {
         $sql .= ' WHERE ' . implode(' AND ', $where);
     }

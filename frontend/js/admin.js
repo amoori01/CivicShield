@@ -2,6 +2,7 @@ import { apiRequest } from './api.js';
 import { makeReferencePill, makeStatusBadge, makeText, showMessage } from './ui.js';
 
 const message = document.getElementById('admin-message');
+let assignmentReports = [];
 
 function renderReportRows(reports = []) {
   const table = document.querySelector('#admin-reports tbody');
@@ -96,19 +97,47 @@ function managementActions() {
   });
 
   const assignmentForm = document.getElementById('assignment-form');
-  assignmentForm?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (!assignmentForm.reportValidity()) return;
-    const output = document.getElementById('assignment-message');
-    try {
-      await apiRequest('/api/assignments.php', { method: 'POST', data: Object.fromEntries(new FormData(assignmentForm)) });
-      showMessage(output, 'The case has been assigned.');
-      assignmentForm.reset();
-      await loadReports();
-    } catch (error) {
-      showMessage(output, error.message || 'We could not assign this case. Please try again.');
-    }
-  });
+
+assignmentForm?.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!assignmentForm.reportValidity()) return;
+
+  const output = document.getElementById('assignment-message');
+  const formData = Object.fromEntries(new FormData(assignmentForm));
+  const selectedReport = assignmentReports.find(
+    (report) => String(report.id) === String(formData.report_id)
+  );
+
+  if (!selectedReport) {
+    showMessage(output, 'Please select a valid case.');
+    return;
+  }
+
+  const isReassignment = Boolean(selectedReport.assigned_officer_id);
+  const method = isReassignment ? 'PUT' : 'POST';
+
+  try {
+    await apiRequest('/api/assignments.php', {
+      method,
+      data: formData,
+    });
+
+    showMessage(
+      output,
+      isReassignment
+        ? 'The case has been reassigned.'
+        : 'The case has been assigned.'
+    );
+
+    assignmentForm.reset();
+    await loadReports();
+  } catch (error) {
+    showMessage(
+      output,
+      error.message || 'We could not assign this case. Please try again.'
+    );
+  }
+});
 }
 
 function bindIncidentTypeActions() {
@@ -300,10 +329,22 @@ async function loadOverview() {
 async function loadReports() {
   try {
     const reports = await apiRequest('/api/reports.php');
-    const items = Array.isArray(reports) ? reports : [];
+    const items = Array.isArray(reports) ? reports : (reports.data ?? []);
     renderReportRows(items);
-    const unassigned = items.filter((report) => !report.officer_id && !report.assigned_officer_id);
-    fillSelect(document.getElementById('assignment-report'), unassigned, 'Select an unassigned case', 'id', 'reference_number');
+    assignmentReports = items.map((report) => ({
+  ...report,
+  assignment_label: report.officer_name
+    ? `${report.reference_number} — Assigned to ${report.officer_name}`
+    : `${report.reference_number} — Unassigned`,
+}));
+
+fillSelect(
+  document.getElementById('assignment-report'),
+  assignmentReports,
+  'Select a case to assign or reassign',
+  'id',
+  'assignment_label'
+);
   } catch {
     // Keep the page's clear empty state while case access is unavailable.
   }

@@ -17,13 +17,18 @@ if ($method === 'GET') {
     $role = $_GET['role'] ?? null;
     $sql = 'SELECT id, full_name, email, role, is_active, created_at FROM users';
     $params = [];
-    if ($role !== null) {
-        if (!in_array($role, ['CITIZEN', 'OFFICER', 'ADMIN'], true)) {
-            sendJson(['success' => false, 'errors' => ['Choose a valid account role.']], 422);
-        }
-        $sql .= ' WHERE role = :role';
-        $params['role'] = $role;
+   if ($role !== null) {
+    if (!in_array($role, ['CITIZEN', 'OFFICER', 'ADMIN'], true)) {
+        sendJson(['success' => false, 'errors' => ['Choose a valid account role.']], 422);
     }
+
+    $sql .= ' WHERE role = :role';
+    $params['role'] = $role;
+
+    if ($role === 'OFFICER') {
+        $sql .= ' AND is_active = 1';
+    }
+}
     $sql .= ' ORDER BY created_at DESC, id DESC';
     $query = $pdo->prepare($sql);
     $query->execute($params);

@@ -4,6 +4,7 @@ require_once __DIR__ . '/../middleware/auth.php';
 require_once __DIR__ . '/../middleware/csrf.php';
 require_once __DIR__ . '/../services/validator.php';
 require_once __DIR__ . '/../services/geocoding.php';
+require_once __DIR__ . '/../services/reference.php';
 
 const ALLOWED_REPORT_STATUSES = ['Pending', 'Under Review', 'Under Investigation', 'Resolved', 'Closed'];
 const MAX_REPORT_SEARCH_LENGTH = 100;
@@ -75,6 +76,72 @@ function requireValidReportId(): int
     return $id;
 }
 
+function handleCreateReport(PDO $pdo, array $user): void
+{
+    $data = requestData();
+    $errors = validateReportInput($data, $pdo);
+    if ($errors) {
+        sendJson(['success' => false, 'errors' => $errors], 422);
+    }
+
+    $normalized = normalizeReportInput($data);
+    $coords = geocodeLocation($normalized['location']);
+    $latitude = is_array($coords) && isset($coords['latitude']) ? $coords['latitude'] : null;
+    $longitude = is_array($coords) && isset($coords['longitude']) ? $coords['longitude'] : null;
+    $aiAssistedInput = $data['ai_assisted'] ?? false;
+    $aiAssisted = in_array($aiAssistedInput, [true, 1, '1', 'true'], true) ? 1 : 0;
+
+    try {
+        $pdo->beginTransaction();
+
+        $insert = $pdo->prepare(
+            'INSERT INTO reports
+                (user_id, incident_type_id, location, latitude, longitude, incident_date, incident_time, description, ai_assisted)
+             VALUES
+                (:user_id, :incident_type_id, :location, :latitude, :longitude, :incident_date, :incident_time, :description, :ai_assisted)'
+        );
+        $insert->execute([
+            'user_id' => $user['id'],
+            'incident_type_id' => $normalized['incident_type_id'],
+            'location' => $normalized['location'],
+            'latitude' => $latitude,
+            'longitude' => $longitude,
+            'incident_date' => $normalized['incident_date'],
+            'incident_time' => $normalized['incident_time'],
+            'description' => $normalized['description'],
+            'ai_assisted' => $aiAssisted,
+        ]);
+        $reportId = (int) $pdo->lastInsertId();
+
+        $yearQuery = $pdo->prepare('SELECT YEAR(created_at) FROM reports WHERE id = :id');
+        $yearQuery->execute(['id' => $reportId]);
+        $year = (int) $yearQuery->fetchColumn();
+        $reference = formatReferenceNumber($year, $reportId);
+
+        $updateReference = $pdo->prepare('UPDATE reports SET reference_number = :reference WHERE id = :id');
+        $updateReference->execute(['reference' => $reference, 'id' => $reportId]);
+
+        $history = $pdo->prepare(
+            "INSERT INTO report_updates (report_id, officer_id, old_status, new_status, note)
+             VALUES (:report_id, NULL, NULL, 'Pending', NULL)"
+        );
+        $history->execute(['report_id' => $reportId]);
+
+        $pdo->commit();
+    } catch (Throwable $exception) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $exception;
+    }
+
+    $report = fetchReportById($pdo, $reportId);
+    if (!$report) {
+        throw new RuntimeException('The created report could not be loaded.');
+    }
+    sendJson(['success' => true, 'data' => formatReportRow($report, $user)], 201);
+}
+
 function handleGetReports(PDO $pdo, array $user): void
 {
     if (isset($_GET['id']) && $_GET['id'] !== '') {
@@ -88,16 +155,20 @@ function handleGetReports(PDO $pdo, array $user): void
         }
 
         $updatesQuery = $pdo->prepare(
-            'SELECT id, old_status, new_status, note, created_at
-             FROM report_updates
-             WHERE report_id = :report_id
-             ORDER BY created_at ASC, id ASC'
+            'SELECT ru.id, ru.officer_id, u.full_name AS officer_name,
+                    ru.old_status, ru.new_status, ru.note, ru.created_at
+             FROM report_updates ru
+             LEFT JOIN users u ON u.id = ru.officer_id
+             WHERE ru.report_id = :report_id
+             ORDER BY ru.created_at ASC, ru.id ASC'
         );
         $updatesQuery->execute(['report_id' => $id]);
         $updates = $updatesQuery->fetchAll();
         foreach ($updates as &$update) {
             $update['id'] = (int) $update['id'];
+            $update['officer_id'] = $update['officer_id'] !== null ? (int) $update['officer_id'] : null;
         }
+        unset($update);
 
         $payload = formatReportRow($report, $user);
         $payload['updates'] = $updates;
@@ -268,7 +339,7 @@ if ($method === 'GET') {
 } elseif ($method === 'POST') {
     requireRole(['CITIZEN']);
     requireCsrfToken();
-    sendJson(['success' => false, 'errors' => ['Report submission is not implemented on this endpoint yet.']], 501);
+    handleCreateReport(database(), currentUser());
 } elseif (in_array($method, ['PUT', 'PATCH'], true)) {
     requireRole(['CITIZEN', 'ADMIN']);
     requireCsrfToken();

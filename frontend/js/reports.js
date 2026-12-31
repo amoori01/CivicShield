@@ -3,22 +3,146 @@ import { makeReferencePill, makeStatusBadge, makeText, showMessage } from './ui.
 
 const form = document.getElementById('report-form');
 if (form) {
-  const dateField = form.elements.namedItem('incident_date');
+  const message = document.getElementById('form-message');
+  const submitButton = form.querySelector('button[type="submit"]');
+  const fields = {
+    incident_type_id: form.elements.namedItem('incident_type_id'),
+    incident_date: form.elements.namedItem('incident_date'),
+    incident_time: form.elements.namedItem('incident_time'),
+    location: form.elements.namedItem('location'),
+    description: form.elements.namedItem('description'),
+  };
   const localNow = new Date();
   const localToday = new Date(localNow.getTime() - localNow.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
-  if (dateField) dateField.max = localToday;
+  if (fields.incident_date) fields.incident_date.max = localToday;
+
+  const validators = {
+    incident_type_id: () => {
+      const value = fields.incident_type_id?.value ?? '';
+      if (!value) return 'Choose an incident type.';
+      if (!/^\d+$/.test(value) || Number(value) <= 0) return 'Choose a valid incident type.';
+      return '';
+    },
+    incident_date: () => {
+      const value = fields.incident_date?.value ?? '';
+      if (!value) return 'Enter the incident date.';
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return 'Enter a valid incident date.';
+      if (value > localToday) return 'Incident date cannot be in the future.';
+      return '';
+    },
+    incident_time: () => {
+      const value = fields.incident_time?.value ?? '';
+      if (!value) return '';
+      return /^\d{2}:\d{2}(:\d{2})?$/.test(value) ? '' : 'Enter a valid incident time.';
+    },
+    location: () => {
+      const value = fields.location?.value.trim() ?? '';
+      if (!value) return 'Enter a location.';
+      if (value.length > 255) return 'Location must be 255 characters or fewer.';
+      return '';
+    },
+    description: () => {
+      const value = fields.description?.value.trim() ?? '';
+      if (!value) return 'Enter a description.';
+      if (value.length < 20) return 'Description must be at least 20 characters.';
+      if (value.length > 5000) return 'Description must be 5000 characters or fewer.';
+      return '';
+    },
+  };
+
+  const setFieldError = (field, text) => {
+    if (!field) return;
+    const error = document.getElementById(`${field.id}-error`);
+    if (error) {
+      error.textContent = text;
+      error.hidden = !text;
+    }
+    if (text) {
+      field.setAttribute('aria-invalid', 'true');
+      field.setCustomValidity(text);
+    } else {
+      field.removeAttribute('aria-invalid');
+      field.setCustomValidity('');
+    }
+  };
+
+  const validateField = (name) => {
+    const field = fields[name];
+    if (!field) return '';
+    const error = validators[name]?.() ?? '';
+    setFieldError(field, error);
+    return error;
+  };
+
+  const validateAll = () => {
+    let firstInvalid = null;
+    Object.keys(fields).forEach((name) => {
+      if (validateField(name) && !firstInvalid) firstInvalid = fields[name];
+    });
+    return firstInvalid;
+  };
+
+  Object.entries(fields).forEach(([name, field]) => {
+    if (!field) return;
+    const events = field.tagName === 'SELECT' ? ['change', 'blur'] : ['input', 'change', 'blur'];
+    events.forEach((eventName) => field.addEventListener(eventName, () => validateField(name)));
+  });
+
+  const fieldMatchers = [
+    [/incident type/i, 'incident_type_id'],
+    [/date/i, 'incident_date'],
+    [/time/i, 'incident_time'],
+    [/location/i, 'location'],
+    [/description/i, 'description'],
+  ];
+
+  const showServerErrors = (errors) => {
+    Object.keys(fields).forEach((name) => setFieldError(fields[name], ''));
+    const list = Array.isArray(errors)
+      ? errors
+      : errors && typeof errors === 'object'
+        ? Object.values(errors).flatMap((value) => (Array.isArray(value) ? value : [value]))
+        : [];
+    const unmatched = [];
+    let firstInvalid = null;
+    list.forEach((raw) => {
+      const text = String(raw ?? '').trim();
+      if (!text) return;
+      const match = fieldMatchers.find(([pattern]) => pattern.test(text));
+      const field = match ? fields[match[1]] : null;
+      if (field) {
+        setFieldError(field, text);
+        if (!firstInvalid) firstInvalid = field;
+      } else {
+        unmatched.push(text);
+      }
+    });
+    return { firstInvalid, unmatched };
+  };
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const message = document.getElementById('form-message');
-    if (!form.reportValidity()) return;
+    showMessage(message, '');
+    const firstInvalid = validateAll();
+    if (firstInvalid) {
+      showMessage(message, 'Please fix the highlighted fields.');
+      firstInvalid.focus();
+      return;
+    }
     const values = Object.fromEntries(new FormData(form));
+    if (submitButton) submitButton.disabled = true;
     try {
       const result = await apiRequest('/api/reports.php', { method: 'POST', data: values });
       showMessage(message, `Your report has been submitted. Case reference: ${result.reference_number}.`);
       form.reset();
+      Object.keys(fields).forEach((name) => setFieldError(fields[name], ''));
     } catch (error) {
-      showMessage(message, error.message || 'We could not submit your report. Please try again.');
+      const { firstInvalid: serverInvalid, unmatched } = showServerErrors(error.errors);
+      const fallback = error.message || 'We could not submit your report. Please try again.';
+      showMessage(message, unmatched.length ? unmatched.join(' ') : (serverInvalid ? 'Please fix the highlighted fields.' : fallback));
+      if (serverInvalid) serverInvalid.focus();
+    } finally {
+      if (submitButton) submitButton.disabled = false;
     }
   });
 }

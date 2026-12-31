@@ -96,6 +96,7 @@ p { margin-bottom: 1rem; }
 .emergency-copy p { margin: .1rem 0 0; font-size: .88rem; }
 .emergency-number { flex: 0 0 auto; color: var(--danger-text); font-size: 1.15rem; font-weight: 800; text-decoration: none; }
 .emergency-number:hover { color: #991B1B; }
+.report-emergency { margin-bottom: 1rem; }
 .alert { padding: .85rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--subtle); color: var(--text); }
 .alert-info { border-color: #BAE6FD; background: #F0F9FF; color: #0C4A6E; }
 .alert-success { border-color: #99F6E4; background: #F0FDFA; color: #115E59; }
@@ -120,6 +121,7 @@ p { margin-bottom: 1rem; }
 .field input, .field select, .field textarea, .search-input { width: 100%; min-height: 46px; padding: .68rem .8rem; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); color: var(--text); }
 .field textarea { min-height: 132px; resize: vertical; }
 .field input::placeholder, .field textarea::placeholder, .search-input::placeholder { color: #64748B; }
+.field input[aria-invalid="true"], .field select[aria-invalid="true"], .field textarea[aria-invalid="true"] { border-color: #B91C1C; }
 .field-hint { margin: 0; font-size: .8rem; }
 .field-error { margin: 0; color: #B91C1C; font-size: .82rem; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
@@ -221,6 +223,11 @@ tbody tr:last-child td { border-bottom: 0; }
 .timeline-marker span { position: relative; z-index: 1; width: 13px; height: 13px; margin-top: .25rem; border: 2px solid var(--surface); border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .timeline-content strong { display: block; color: var(--primary); font-size: .88rem; }
 .timeline-content p { margin: .15rem 0 0; color: var(--muted); font-size: .82rem; }
+.timeline-status { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .35rem; }
+.timeline-content strong + .timeline-status { margin-top: .25rem; }
+.timeline-arrow { color: var(--muted); font-weight: 700; }
+.timeline-content .timeline-note { margin-top: .5rem; color: var(--text); font-size: .88rem; white-space: pre-wrap; }
+.timeline-content .timeline-meta { margin-top: .45rem; font-size: .76rem; }
 .assistant-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(290px, .85fr); align-items: start; gap: 1rem; }
 .chat-card { overflow: hidden; padding: 0; }
 .chat-header { display: flex; align-items: center; gap: .75rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); }
